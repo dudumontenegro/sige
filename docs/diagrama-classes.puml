@@ -1,0 +1,174 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+class AlteracaoPedido {
+- id: Long
+- pedido: Pedido
+- item: ItemPedido
+- solicitante: Colaborador
+- avaliador: Colaborador
+- ciente: Colaborador
+- especificacaoAnterior: String
+- novaEspecificacao: String
+- quantidadeAnterior: int
+- novaQuantidade: int
+- valorAnterior: BigDecimal
+- novoValor: BigDecimal
+- prazoAnterior: LocalDate
+- novoPrazo: LocalDate
+- solicitadaEm: LocalDateTime
+- avaliadaEm: LocalDateTime
+- cienciaEm: LocalDateTime
+- status: StatusAlteracao
+~ aprovar(Colaborador avaliador): void
+~ rejeitar(Colaborador avaliador): void
+- avaliar(Colaborador avaliador, StatusAlteracao status): void
+~ registrarCiencia(Colaborador colaborador): void
++ temCiencia(): boolean
+}
+class Cliente {
+- id: Long
+- nome: String
+- telefone: String
+- email: String
++ atualizarContato(String nome, String telefone, String email): void
+}
+class Colaborador {
+- id: Long
+- nome: String
+- perfil: Perfil
+- ativo: boolean
++ alterarPerfil(Perfil perfil): void
++ desativar(): void
++ reativar(): void
+}
+class ItemPedido {
+- id: Long
+- pedido: Pedido
+- produto: String
+- quantidade: int
+- especificacao: String
+- valorUnitario: BigDecimal
+~ revisar(int quantidade, String especificacao, BigDecimal valorUnitario): void
++ subtotal(): BigDecimal
+}
+class Material {
+- id: Long
+- nome: String
+- unidade: String
++ renomear(String nome): void
+}
+class NecessidadeMaterial {
+- id: Long
+- pedido: Pedido
+- material: Material
+- quantidade: BigDecimal
+- disponivel: boolean
+~ conferir(boolean disponivel): void
+}
+class Pagamento {
+- id: Long
+- pedido: Pedido
+- responsavel: Colaborador
+- valor: BigDecimal
+- forma: FormaPagamento
+- registradoEm: LocalDateTime
+- estornadoEm: LocalDateTime
+~ estornar(): void
+}
+class Pedido {
+- id: Long
+- versao: Long
+- cliente: Cliente
+- atendente: Colaborador
+- produtor: Colaborador
+- entregador: Colaborador
+- canal: Canal
+- status: StatusPedido
+- criadoEm: LocalDateTime
+- prazoEntrega: LocalDate
+- entregueEm: LocalDateTime
+- motivoCancelamento: String
+- materiaisConferidos: boolean
+- revisao: long
+- itens: List<ItemPedido>
+- pagamentos: List<Pagamento>
+- alteracoes: List<AlteracaoPedido>
+- materiais: List<NecessidadeMaterial>
+- tocar(): void
+- autor(Colaborador c, Perfil... perfis): void
+- validarPrazo(LocalDate prazo): void
+- aberto(): void
+- semAlteracoesPendentes(): void
++ adicionarItem(String produto, int quantidade, String especificacao, BigDecimal valor): ItemPedido
++ confirmar(): void
++ solicitarAlteracao(ItemPedido item, Colaborador solicitante, String especificacao, int quantidade, BigDecimal valor, LocalDate prazo): AlteracaoPedido
++ aprovarAlteracao(AlteracaoPedido a, Colaborador avaliador): void
++ rejeitarAlteracao(AlteracaoPedido a, Colaborador avaliador): void
++ registrarCiencia(AlteracaoPedido a, Colaborador colaborador): void
++ adicionarMaterial(Material material, BigDecimal quantidade): NecessidadeMaterial
++ removerMaterial(NecessidadeMaterial n): void
++ conferirMaterial(NecessidadeMaterial n, boolean disponivel, Colaborador colaborador): void
++ concluirConferencia(Colaborador colaborador): void
++ iniciarProducao(Colaborador colaborador): void
++ finalizarProducao(Colaborador colaborador): void
++ registrarPagamento(BigDecimal valor, FormaPagamento forma, Colaborador responsavel): Pagamento
++ estornarPagamento(Pagamento p, Colaborador responsavel): void
++ entregar(Colaborador colaborador): void
++ cancelar(String motivo, Colaborador colaborador): void
++ total(): BigDecimal
++ totalPago(): BigDecimal
++ saldo(): BigDecimal
++ estaAtrasado(LocalDate hoje): boolean
+}
+enum Canal {
+WHATSAPP
+INSTAGRAM
+PRESENCIAL
+}
+enum FormaPagamento {
+PIX
+DINHEIRO
+CARTAO
+TRANSFERENCIA
+}
+enum Perfil {
+ATENDIMENTO
+PRODUCAO
+ADMINISTRACAO
+ENTREGA
+PROPRIETARIO
+}
+enum StatusAlteracao {
+PENDENTE
+APROVADA
+REJEITADA
+}
+enum StatusPedido {
+RASCUNHO
+CONFIRMADO
+EM_PRODUCAO
+PRONTO
+ENTREGUE
+CANCELADO
+}
+Pedido "0..*" -- "1" Cliente : cliente
+Pedido "0..*" -- "1" Colaborador : atendente
+Pedido "0..*" -- "0..1" Colaborador : produtor
+Pedido "0..*" -- "0..1" Colaborador : entregador
+Pedido "1" -- "0..*" ItemPedido : itens
+Pedido "1" -- "0..*" Pagamento : pagamentos
+Pedido "1" -- "0..*" AlteracaoPedido : alteracoes
+Pedido "1" -- "0..*" NecessidadeMaterial : materiais
+NecessidadeMaterial "0..*" -- "1" Material : material
+Pagamento "0..*" -- "1" Colaborador : responsavel
+AlteracaoPedido "0..*" -- "1" ItemPedido : item
+AlteracaoPedido "0..*" -- "1" Colaborador : solicitante
+AlteracaoPedido "0..*" -- "0..1" Colaborador : avaliador
+AlteracaoPedido "0..*" -- "0..1" Colaborador : ciente
+Pedido ..> Canal
+Pedido ..> StatusPedido
+Colaborador ..> Perfil
+Pagamento ..> FormaPagamento
+AlteracaoPedido ..> StatusAlteracao
+@enduml
