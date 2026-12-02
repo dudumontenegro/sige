@@ -1,9 +1,14 @@
 package br.edu.uniesp.sige.exception;
 
+import br.edu.uniesp.sige.dto.ApiError;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -14,42 +19,53 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 public class TratadorDeErros {
 
     @ExceptionHandler(RecursoNaoEncontradoException.class)
-    ProblemDetail naoEncontrado(RecursoNaoEncontradoException e) {
-        return problema(HttpStatus.NOT_FOUND, "Recurso não encontrado", e.getMessage());
+    ResponseEntity<ApiError> naoEncontrado(RecursoNaoEncontradoException e, HttpServletRequest req) {
+        return erro(HttpStatus.NOT_FOUND, "RECURSO_NAO_ENCONTRADO", e.getMessage(), req, Map.of());
     }
 
-    /** Violação de regra de negócio do domínio (ex.: entregar pedido não quitado). */
+    @ExceptionHandler(OperacaoNaoPermitidaException.class)
+    ResponseEntity<ApiError> naoPermitida(OperacaoNaoPermitidaException e, HttpServletRequest req) {
+        return erro(HttpStatus.FORBIDDEN, "OPERACAO_NAO_PERMITIDA", e.getMessage(), req, Map.of());
+    }
+
+    @ExceptionHandler(RegraDeNegocioException.class)
+    ResponseEntity<ApiError> regra(RegraDeNegocioException e, HttpServletRequest req) {
+        return erro(HttpStatus.CONFLICT, e.getCodigo(), e.getMessage(), req, Map.of());
+    }
+
     @ExceptionHandler(IllegalStateException.class)
-    ProblemDetail regraDeNegocio(IllegalStateException e) {
-        return problema(HttpStatus.UNPROCESSABLE_ENTITY, "Regra de negócio violada", e.getMessage());
+    ResponseEntity<ApiError> regraDeNegocio(IllegalStateException e, HttpServletRequest req) {
+        return erro(HttpStatus.CONFLICT, "REGRA_DE_NEGOCIO", e.getMessage(), req, Map.of());
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, ArithmeticException.class})
-    ProblemDetail dadoInvalido(RuntimeException e) {
-        return problema(HttpStatus.BAD_REQUEST, "Dado inválido", e.getMessage());
+    @ExceptionHandler({IllegalArgumentException.class, InvalidRequestException.class, ArithmeticException.class})
+    ResponseEntity<ApiError> dadoInvalido(RuntimeException e, HttpServletRequest req) {
+        return erro(HttpStatus.BAD_REQUEST, "REQUISICAO_INVALIDA", e.getMessage(), req, Map.of());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    ProblemDetail validacao(MethodArgumentNotValidException e) {
-        String campos = e.getBindingResult().getFieldErrors().stream()
-                .map(f -> f.getField() + ": " + f.getDefaultMessage())
-                .collect(Collectors.joining("; "));
-        return problema(HttpStatus.BAD_REQUEST, "Requisição inválida", campos);
+    ResponseEntity<ApiError> validacao(MethodArgumentNotValidException e, HttpServletRequest req) {
+        Map<String, String> campos = e.getBindingResult().getFieldErrors().stream()
+                .collect(Collectors.toMap(f -> f.getField(), f -> f.getDefaultMessage(),
+                        (a, b) -> a, LinkedHashMap::new));
+        return erro(HttpStatus.BAD_REQUEST, "VALIDACAO", "Dados da requisição inválidos", req, campos);
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
-    ProblemDetail formato(Exception e) {
-        return problema(HttpStatus.BAD_REQUEST, "Requisição mal formada", "Verifique o JSON, enums e formatos de data (yyyy-MM-dd)");
+    ResponseEntity<ApiError> formato(Exception e, HttpServletRequest req) {
+        return erro(HttpStatus.BAD_REQUEST, "JSON_OU_PARAMETRO_INVALIDO",
+                "Verifique o JSON, enums e formatos de data (yyyy-MM-dd)", req, Map.of());
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
-    ProblemDetail concorrencia(OptimisticLockingFailureException e) {
-        return problema(HttpStatus.CONFLICT, "Conflito de concorrência", "O pedido foi alterado por outra operação; tente novamente");
+    ResponseEntity<ApiError> concorrencia(OptimisticLockingFailureException e, HttpServletRequest req) {
+        return erro(HttpStatus.CONFLICT, "CONFLITO_CONCORRENTE",
+                "O registro foi alterado por outra operação; tente novamente", req, Map.of());
     }
 
-    private static ProblemDetail problema(HttpStatus status, String titulo, String detalhe) {
-        ProblemDetail p = ProblemDetail.forStatusAndDetail(status, detalhe);
-        p.setTitle(titulo);
-        return p;
+    private static ResponseEntity<ApiError> erro(HttpStatus status, String codigo, String mensagem,
+                                                  HttpServletRequest req, Map<String, String> campos) {
+        ApiError body = new ApiError(status.value(), codigo, mensagem, req.getRequestURI(), Instant.now(), campos);
+        return ResponseEntity.status(status).body(body);
     }
 }
