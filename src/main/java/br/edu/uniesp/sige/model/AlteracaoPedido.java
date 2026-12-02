@@ -36,7 +36,18 @@ public class AlteracaoPedido {
     void rejeitar(Colaborador avaliador) { avaliar(avaliador, StatusAlteracao.REJEITADA); }
     private void avaliar(Colaborador avaliador, StatusAlteracao status) { Validacao.exigir(this.status==StatusAlteracao.PENDENTE,"Alteração já avaliada"); this.avaliador=Objects.requireNonNull(avaliador); this.status=status; avaliadaEm=LocalDateTime.now(); }
     void registrarCiencia(Colaborador colaborador) { Validacao.exigir(status==StatusAlteracao.APROVADA && cienciaEm==null,"Ciência inválida"); ciente=Objects.requireNonNull(colaborador); cienciaEm=LocalDateTime.now(); }
+    public Pedido getPedido() { return pedido; }
     public ItemPedido getItem() { return item; }
+    public Colaborador getSolicitante() { return solicitante; }
+    public Colaborador getAvaliador() { return avaliador; }
+    public Colaborador getCiente() { return ciente; }
+    public String getEspecificacaoAnterior() { return especificacaoAnterior; }
+    public int getQuantidadeAnterior() { return quantidadeAnterior; }
+    public BigDecimal getValorAnterior() { return valorAnterior; }
+    public LocalDate getPrazoAnterior() { return prazoAnterior; }
+    public LocalDateTime getSolicitadaEm() { return solicitadaEm; }
+    public LocalDateTime getAvaliadaEm() { return avaliadaEm; }
+    public LocalDateTime getCienciaEm() { return cienciaEm; }
     public String getNovaEspecificacao() { return novaEspecificacao; }
     public int getNovaQuantidade() { return novaQuantidade; }
     public BigDecimal getNovoValor() { return novoValor; }
