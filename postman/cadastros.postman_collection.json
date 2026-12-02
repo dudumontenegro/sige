@@ -1,0 +1,29 @@
+{
+  "info": { "name": "SIGE - Cadastros", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "clienteId", "value": "1" },
+    { "key": "colaboradorId", "value": "1" }
+  ],
+  "item": [
+    { "name": "Sucesso", "item": [
+      { "name": "Cadastrar cliente - 201", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Ana Silva\",\n  \"telefone\": \"83999990000\",\n  \"email\": \"ana@example.com\"\n}" }, "url": "{{baseUrl}}/clientes" } },
+      { "name": "Listar clientes - 200", "request": { "method": "GET", "url": "{{baseUrl}}/clientes?nome=Ana&telefone=8399" } },
+      { "name": "Buscar cliente - 200", "request": { "method": "GET", "url": "{{baseUrl}}/clientes/{{clienteId}}" } },
+      { "name": "Atualizar cliente - 200", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Ana Souza\",\n  \"telefone\": \"83888880000\",\n  \"email\": \"ana.souza@example.com\"\n}" }, "url": "{{baseUrl}}/clientes/{{clienteId}}" } },
+      { "name": "Cadastrar colaborador - 201", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Maria\",\n  \"perfil\": \"ADMINISTRACAO\"\n}" }, "url": "{{baseUrl}}/colaboradores" } },
+      { "name": "Listar colaboradores - 200", "request": { "method": "GET", "url": "{{baseUrl}}/colaboradores" } },
+      { "name": "Buscar colaborador - 200", "request": { "method": "GET", "url": "{{baseUrl}}/colaboradores/{{colaboradorId}}" } },
+      { "name": "Atualizar colaborador - 200", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Maria Silva\",\n  \"perfil\": \"PROPRIETARIO\"\n}" }, "url": "{{baseUrl}}/colaboradores/{{colaboradorId}}" } },
+      { "name": "Desativar colaborador - 204", "request": { "method": "PATCH", "url": "{{baseUrl}}/colaboradores/{{colaboradorId}}/desativar" } },
+      { "name": "Ativar colaborador - 204", "request": { "method": "PATCH", "url": "{{baseUrl}}/colaboradores/{{colaboradorId}}/ativar" } }
+    ]},
+    { "name": "Erros", "item": [
+      { "name": "Nome vazio - 400", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nome\": \"\",\n  \"telefone\": \"83999990000\",\n  \"email\": \"ana@example.com\"\n}" }, "url": "{{baseUrl}}/clientes" } },
+      { "name": "Email inválido - 400", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Ana\",\n  \"telefone\": \"83999990000\",\n  \"email\": \"email-invalido\"\n}" }, "url": "{{baseUrl}}/clientes" } },
+      { "name": "Cliente inexistente - 404", "request": { "method": "GET", "url": "{{baseUrl}}/clientes/999999" } },
+      { "name": "Perfil inválido - 400", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Maria\",\n  \"perfil\": \"INVALIDO\"\n}" }, "url": "{{baseUrl}}/colaboradores" } },
+      { "name": "Colaborador inexistente - 404", "request": { "method": "GET", "url": "{{baseUrl}}/colaboradores/999999" } }
+    ]}
+  ]
+}
