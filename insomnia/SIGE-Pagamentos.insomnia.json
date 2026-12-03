@@ -1,0 +1,291 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-03T15:00:00.000Z",
+  "__export_source": "insomnia.desktop.app:v2023.5.8",
+  "resources": [
+    {
+      "_id": "wrk_sige_pagamentos",
+      "created": 1796310000000,
+      "description": "Requests da feature de pagamentos do SIGE. Requer pedido confirmado com itens e saldo positivo.",
+      "modified": 1796310000000,
+      "name": "SIGE - Pagamentos",
+      "parentId": null,
+      "scope": "collection",
+      "_type": "workspace"
+    },
+    {
+      "_id": "env_sige_pagamentos",
+      "color": null,
+      "created": 1796310000000,
+      "data": {
+        "baseUrl": "http://localhost:8080/api",
+        "pedidoId": "1",
+        "pagamentoId": "1",
+        "responsavelId": "2",
+        "colaboradorSemPermissaoId": "1"
+      },
+      "dataPropertyOrder": null,
+      "isPrivate": false,
+      "metaSortKey": 1796310000000,
+      "modified": 1796310000000,
+      "name": "Base Environment",
+      "parentId": "wrk_sige_pagamentos",
+      "_type": "environment"
+    },
+    {
+      "_id": "fld_pagamentos_sucesso",
+      "created": 1796310000000,
+      "description": "Execução sugerida: registrar pagamento, consultar histórico/situação e estornar.",
+      "environment": {},
+      "metaSortKey": -1796310000000,
+      "modified": 1796310000000,
+      "name": "Sucesso",
+      "parentId": "wrk_sige_pagamentos",
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_pagamento_registrar",
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"valor\": 50.00,\n  \"forma\": \"PIX\",\n  \"responsavelId\": {{ _.responsavelId }}\n}"
+      },
+      "created": 1796310000000,
+      "description": "Esperado: 201. Use um pedido confirmado, com itens e saldo positivo. Salve o id retornado em pagamentoId.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "isPrivate": false,
+      "metaSortKey": -1796310000000,
+      "method": "POST",
+      "modified": 1796310000000,
+      "name": "Registrar pagamento parcial - 201",
+      "parameters": [],
+      "parentId": "fld_pagamentos_sucesso",
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global",
+      "settingRebuildPath": true,
+      "settingSendCookies": true,
+      "settingStoreCookies": true,
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/pagamentos",
+      "_type": "request"
+    },
+    {
+      "_id": "req_pagamento_historico",
+      "authentication": {},
+      "body": {},
+      "created": 1796310000000,
+      "description": "Esperado: 200. Retorna todos os pagamentos do pedido, inclusive os estornados.",
+      "headers": [],
+      "isPrivate": false,
+      "metaSortKey": -1796309999000,
+      "method": "GET",
+      "modified": 1796310000000,
+      "name": "Consultar histórico - 200",
+      "parameters": [],
+      "parentId": "fld_pagamentos_sucesso",
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global",
+      "settingRebuildPath": true,
+      "settingSendCookies": true,
+      "settingStoreCookies": true,
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/pagamentos",
+      "_type": "request"
+    },
+    {
+      "_id": "req_pagamento_financeiro",
+      "authentication": {},
+      "body": {},
+      "created": 1796310000000,
+      "description": "Esperado: 200. Resposta inclui total, totalPago, saldo e quitado.",
+      "headers": [],
+      "isPrivate": false,
+      "metaSortKey": -1796309998000,
+      "method": "GET",
+      "modified": 1796310000000,
+      "name": "Consultar situação financeira - 200",
+      "parameters": [],
+      "parentId": "fld_pagamentos_sucesso",
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global",
+      "settingRebuildPath": true,
+      "settingSendCookies": true,
+      "settingStoreCookies": true,
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/financeiro",
+      "_type": "request"
+    },
+    {
+      "_id": "req_pagamento_estornar",
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"responsavelId\": {{ _.responsavelId }}\n}"
+      },
+      "created": 1796310000000,
+      "description": "Esperado: 200. Informe em pagamentoId o id de um pagamento não estornado.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "isPrivate": false,
+      "metaSortKey": -1796309997000,
+      "method": "PATCH",
+      "modified": 1796310000000,
+      "name": "Estornar pagamento - 200",
+      "parameters": [],
+      "parentId": "fld_pagamentos_sucesso",
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global",
+      "settingRebuildPath": true,
+      "settingSendCookies": true,
+      "settingStoreCookies": true,
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/pagamentos/{{ _.pagamentoId }}/estornar",
+      "_type": "request"
+    },
+    {
+      "_id": "fld_pagamentos_erros",
+      "created": 1796310000000,
+      "description": "Casos negativos: use ids e pré-condições correspondentes.",
+      "environment": {},
+      "metaSortKey": -1796309000000,
+      "modified": 1796310000000,
+      "name": "Erros",
+      "parentId": "wrk_sige_pagamentos",
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_pagamento_escala_invalida",
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"valor\": 1.001,\n  \"forma\": \"PIX\",\n  \"responsavelId\": {{ _.responsavelId }}\n}"
+      },
+      "created": 1796310000000,
+      "description": "Esperado: 400 para valor com mais de duas casas decimais.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "isPrivate": false,
+      "metaSortKey": -1796309000000,
+      "method": "POST",
+      "modified": 1796310000000,
+      "name": "Valor com escala excessiva - 400",
+      "parameters": [],
+      "parentId": "fld_pagamentos_erros",
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global",
+      "settingRebuildPath": true,
+      "settingSendCookies": true,
+      "settingStoreCookies": true,
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/pagamentos",
+      "_type": "request"
+    },
+    {
+      "_id": "req_pagamento_sem_permissao",
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"valor\": 1.00,\n  \"forma\": \"PIX\",\n  \"responsavelId\": {{ _.colaboradorSemPermissaoId }}\n}"
+      },
+      "created": 1796310000000,
+      "description": "Esperado: 403. colaboradorSemPermissaoId deve apontar para colaborador ativo sem perfil ADMINISTRACAO/PROPRIETARIO.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "isPrivate": false,
+      "metaSortKey": -1796308999000,
+      "method": "POST",
+      "modified": 1796310000000,
+      "name": "Responsável sem permissão - 403",
+      "parameters": [],
+      "parentId": "fld_pagamentos_erros",
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global",
+      "settingRebuildPath": true,
+      "settingSendCookies": true,
+      "settingStoreCookies": true,
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/pagamentos",
+      "_type": "request"
+    },
+    {
+      "_id": "req_pagamento_acima_saldo",
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"valor\": 999999.00,\n  \"forma\": \"PIX\",\n  \"responsavelId\": {{ _.responsavelId }}\n}"
+      },
+      "created": 1796310000000,
+      "description": "Esperado: 409 com codigo PAGAMENTO_EXCEDE_SALDO. O responsável deve ser autorizado.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "isPrivate": false,
+      "metaSortKey": -1796308998000,
+      "method": "POST",
+      "modified": 1796310000000,
+      "name": "Pagamento acima do saldo - 409",
+      "parameters": [],
+      "parentId": "fld_pagamentos_erros",
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global",
+      "settingRebuildPath": true,
+      "settingSendCookies": true,
+      "settingStoreCookies": true,
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/pagamentos",
+      "_type": "request"
+    },
+    {
+      "_id": "req_pagamento_estorno_duplicado",
+      "authentication": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"responsavelId\": {{ _.responsavelId }}\n}"
+      },
+      "created": 1796310000000,
+      "description": "Esperado: 409 com codigo PAGAMENTO_JA_ESTORNADO. Execute após estornar o pagamento.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "isPrivate": false,
+      "metaSortKey": -1796308997000,
+      "method": "PATCH",
+      "modified": 1796310000000,
+      "name": "Estorno duplicado - 409",
+      "parameters": [],
+      "parentId": "fld_pagamentos_erros",
+      "settingDisableRenderRequestBody": false,
+      "settingEncodeUrl": true,
+      "settingFollowRedirects": "global",
+      "settingRebuildPath": true,
+      "settingSendCookies": true,
+      "settingStoreCookies": true,
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/pagamentos/{{ _.pagamentoId }}/estornar",
+      "_type": "request"
+    }
+  ]
+}

@@ -2,7 +2,6 @@ package br.edu.uniesp.sige.service;
 
 import br.edu.uniesp.sige.dto.AcaoPedidoRequest;
 import br.edu.uniesp.sige.dto.ItemPedidoRequest;
-import br.edu.uniesp.sige.dto.PagamentoRequest;
 import br.edu.uniesp.sige.dto.PedidoRequest;
 import br.edu.uniesp.sige.dto.PedidoResponse;
 import br.edu.uniesp.sige.dto.TotalResponse;
@@ -25,7 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Casos de uso de encomendas. As regras ficam no agregado {@link Pedido};
+ * Casos de uso de encomendas. As regras ficam no agregado Pedido;
  * o service carrega as entidades, delega e persiste dentro de uma transação.
  */
 @Service
@@ -131,26 +130,21 @@ public class PedidoService { // não quis usar @Autowired pq só tem um construt
         return salvar(pedido);
     }
 
-    public PedidoResponse registrarPagamento(Long id, PagamentoRequest req) { // registra um pagamento do pedido, exige que esteja com o status do pedido em CONFIRMADO, PRODUCAO ou PRONTO
-        Pedido pedido = pedido(id);
-        pedido.registrarPagamento(req.valor(), req.forma(), colaborador(req.colaboradorId()));
-        return salvar(pedido);
-    }
-
     private static void adicionar(Pedido pedido, ItemPedidoRequest i) { // adiciona um item ao pedido, passando o produto, quantidade, especificação e valor unitário
         pedido.adicionarItem(i.produto(), i.quantidade(), i.especificacao(), i.valorUnitario());
     }
 
-    /** saveAndFlush garante IDs gerados para itens novos antes de montar a resposta. */
     private PedidoResponse salvar(Pedido pedido) {
         return PedidoResponse.de(pedidos.saveAndFlush(pedido));
     }
 
     private Pedido pedido(Long id) {
-        return pedidos.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Pedido", id));
+        return pedidos.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Pedido", id));
     }
 
     private Colaborador colaborador(Long id) {
-        return colaboradores.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Colaborador", id));
+        return colaboradores.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Colaborador", id));
     }
 }

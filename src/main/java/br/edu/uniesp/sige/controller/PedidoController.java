@@ -2,7 +2,6 @@ package br.edu.uniesp.sige.controller;
 
 import br.edu.uniesp.sige.dto.AcaoPedidoRequest;
 import br.edu.uniesp.sige.dto.ItemPedidoRequest;
-import br.edu.uniesp.sige.dto.PagamentoRequest;
 import br.edu.uniesp.sige.dto.PedidoRequest;
 import br.edu.uniesp.sige.dto.PedidoResponse;
 import br.edu.uniesp.sige.dto.TotalResponse;
@@ -102,11 +101,5 @@ public class PedidoController {
     @PostMapping("/{id}/producao/finalizar") // finaliza o produto e altera o status do pedido para PRONTO, exige que esteja com o status do pedido em PRODUCAO
     public PedidoResponse finalizarProducao(@PathVariable Long id, @RequestBody @Valid AcaoPedidoRequest req) {
         return service.finalizarProducao(id, req);
-    }
-
-    @PostMapping("/{id}/pagamentos") // registra um pagamento do pedido, exige que esteja com o status do pedido em CONFIRMADO, PRODUCAO ou PRONTO
-    @ResponseStatus(HttpStatus.CREATED)
-    public PedidoResponse registrarPagamento(@PathVariable Long id, @RequestBody @Valid PagamentoRequest req) {
-        return service.registrarPagamento(id, req);
     }
 }

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 
 public record PagamentoRequest(
-        @NotNull Long colaboradorId,
+        @NotNull @Positive Long responsavelId,
         @NotNull @Positive @Digits(integer = 12, fraction = 2) BigDecimal valor,
-        @NotNull FormaPagamento forma) {}
+        @NotNull FormaPagamento forma
+) {}

@@ -345,7 +345,7 @@ class AlteracaoPedidoApiTest {
     void novoTotalInferiorAoRecebidoBloqueiaAprovacao() throws Exception {
         Pedido p = pedidoConfirmado();
         mvc.perform(post("/api/pedidos/{id}/pagamentos", p.getId()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"colaboradorId\":" + admin.getId() + ",\"valor\":50.00,\"forma\":\"PIX\"}"))
+                        .content("{\"responsavelId\":" + admin.getId() + ",\"valor\":50.00,\"forma\":\"PIX\"}"))
                 .andExpect(status().isCreated());
         var reducao = new SolicitarAlteracaoRequest(itemId(p), atendente.getId(), "Só uma", 1, new BigDecimal("25.00"), NOVO_PRAZO);
         Long altId = idCriado(solicitar(p.getId(), reducao).andExpect(status().isCreated()));
