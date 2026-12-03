@@ -2,7 +2,6 @@ package br.edu.uniesp.sige.service;
 
 import br.edu.uniesp.sige.dto.AcaoPedidoRequest;
 import br.edu.uniesp.sige.dto.ItemPedidoRequest;
-import br.edu.uniesp.sige.dto.PagamentoRequest;
 import br.edu.uniesp.sige.dto.PedidoRequest;
 import br.edu.uniesp.sige.dto.PedidoResponse;
 import br.edu.uniesp.sige.dto.TotalResponse;
@@ -25,7 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Casos de uso de encomendas. As regras ficam no agregado {@link Pedido};
+ * Casos de uso de encomendas. As regras ficam no agregado Pedido;
  * o service carrega as entidades, delega e persiste dentro de uma transação.
  */
 @Service
@@ -104,14 +103,11 @@ public class PedidoService {
         return salvar(pedido);
     }
 
-    /** Entrega exige pedido PRONTO, saldo zerado, materiais conferidos e nenhuma alteração pendente. */
     public PedidoResponse entregar(Long id, AcaoPedidoRequest req) {
         Pedido pedido = pedido(id);
         pedido.entregar(colaborador(req.colaboradorId()));
         return salvar(pedido);
     }
-
-    // --- Etapas operacionais e financeiras que antecedem a entrega ---
 
     public PedidoResponse concluirConferencia(Long id, AcaoPedidoRequest req) {
         Pedido pedido = pedido(id);
@@ -131,26 +127,21 @@ public class PedidoService {
         return salvar(pedido);
     }
 
-    public PedidoResponse registrarPagamento(Long id, PagamentoRequest req) {
-        Pedido pedido = pedido(id);
-        pedido.registrarPagamento(req.valor(), req.forma(), colaborador(req.colaboradorId()));
-        return salvar(pedido);
-    }
-
     private static void adicionar(Pedido pedido, ItemPedidoRequest i) {
         pedido.adicionarItem(i.produto(), i.quantidade(), i.especificacao(), i.valorUnitario());
     }
 
-    /** saveAndFlush garante IDs gerados para itens novos antes de montar a resposta. */
     private PedidoResponse salvar(Pedido pedido) {
         return PedidoResponse.de(pedidos.saveAndFlush(pedido));
     }
 
     private Pedido pedido(Long id) {
-        return pedidos.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Pedido", id));
+        return pedidos.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Pedido", id));
     }
 
     private Colaborador colaborador(Long id) {
-        return colaboradores.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Colaborador", id));
+        return colaboradores.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Colaborador", id));
     }
 }

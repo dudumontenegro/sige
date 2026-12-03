@@ -1,0 +1,97 @@
+{
+  "info": {
+    "_postman_id": "c1ac3d47-e1c8-4ed1-95f5-24df7530dca1",
+    "name": "SIGE - Pagamentos",
+    "description": "Requer um pedido confirmado, com itens e saldo positivo, além de colaborador ADMINISTRACAO ativo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "pedidoId", "value": "1" },
+    { "key": "pagamentoId", "value": "1" },
+    { "key": "responsavelId", "value": "2" },
+    { "key": "colaboradorSemPermissaoId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Sucesso",
+      "item": [
+        {
+          "name": "Registrar pagamento parcial - 201",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"valor\":50.00,\"forma\":\"PIX\",\"responsavelId\":{{responsavelId}}}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/pedidos/{{pedidoId}}/pagamentos", "host": ["{{baseUrl}}"], "path": ["pedidos", "{{pedidoId}}", "pagamentos"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', function () { pm.response.to.have.status(201); });", "pm.test('Resposta contém pagamento', function () { pm.expect(pm.response.json()).to.have.property('id'); });", "pm.collectionVariables.set('pagamentoId', pm.response.json().id);"] } }]
+        },
+        {
+          "name": "Consultar histórico - 200",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/pedidos/{{pedidoId}}/pagamentos", "host": ["{{baseUrl}}"], "path": ["pedidos", "{{pedidoId}}", "pagamentos"] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });", "pm.test('Histórico é uma lista', function () { pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "Consultar situação financeira - 200",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/pedidos/{{pedidoId}}/financeiro", "host": ["{{baseUrl}}"], "path": ["pedidos", "{{pedidoId}}", "financeiro"] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });", "pm.test('Resposta financeira completa', function () { ['total', 'totalPago', 'saldo', 'quitado'].forEach(function (campo) { pm.expect(pm.response.json()).to.have.property(campo); }); });"] } }]
+        },
+        {
+          "name": "Estornar pagamento - 200",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"responsavelId\":{{responsavelId}}}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/pedidos/{{pedidoId}}/pagamentos/{{pagamentoId}}/estornar", "host": ["{{baseUrl}}"], "path": ["pedidos", "{{pedidoId}}", "pagamentos", "{{pagamentoId}}", "estornar"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });", "pm.test('Pagamento estornado', function () { pm.expect(pm.response.json().estornado).to.eql(true); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Erros",
+      "item": [
+        {
+          "name": "Valor com escala excessiva - 400",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"valor\":1.001,\"forma\":\"PIX\",\"responsavelId\":{{responsavelId}}}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/pedidos/{{pedidoId}}/pagamentos", "host": ["{{baseUrl}}"], "path": ["pedidos", "{{pedidoId}}", "pagamentos"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', function () { pm.response.to.have.status(400); });"] } }]
+        },
+        {
+          "name": "Responsável sem permissão - 403",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"valor\":1.00,\"forma\":\"PIX\",\"responsavelId\":{{colaboradorSemPermissaoId}}}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/pedidos/{{pedidoId}}/pagamentos", "host": ["{{baseUrl}}"], "path": ["pedidos", "{{pedidoId}}", "pagamentos"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 403', function () { pm.response.to.have.status(403); });"] } }]
+        },
+        {
+          "name": "Pagamento acima do saldo - 409",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"valor\":999999.00,\"forma\":\"PIX\",\"responsavelId\":{{responsavelId}}}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/pedidos/{{pedidoId}}/pagamentos", "host": ["{{baseUrl}}"], "path": ["pedidos", "{{pedidoId}}", "pagamentos"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 409', function () { pm.response.to.have.status(409); });", "pm.test('Erro de saldo', function () { pm.expect(pm.response.json().codigo).to.eql('PAGAMENTO_EXCEDE_SALDO'); });"] } }]
+        },
+        {
+          "name": "Estorno duplicado - 409",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"responsavelId\":{{responsavelId}}}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/pedidos/{{pedidoId}}/pagamentos/{{pagamentoId}}/estornar", "host": ["{{baseUrl}}"], "path": ["pedidos", "{{pedidoId}}", "pagamentos", "{{pagamentoId}}", "estornar"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 409', function () { pm.response.to.have.status(409); });", "pm.test('Erro de estorno duplicado', function () { pm.expect(pm.response.json().codigo).to.eql('PAGAMENTO_JA_ESTORNADO'); });"] } }]
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,6 @@ package br.edu.uniesp.sige.controller;
 
 import br.edu.uniesp.sige.dto.AcaoPedidoRequest;
 import br.edu.uniesp.sige.dto.ItemPedidoRequest;
-import br.edu.uniesp.sige.dto.PagamentoRequest;
 import br.edu.uniesp.sige.dto.PedidoRequest;
 import br.edu.uniesp.sige.dto.PedidoResponse;
 import br.edu.uniesp.sige.dto.TotalResponse;
@@ -102,11 +101,5 @@ public class PedidoController {
     @PostMapping("/{id}/producao/finalizar")
     public PedidoResponse finalizarProducao(@PathVariable Long id, @RequestBody @Valid AcaoPedidoRequest req) {
         return service.finalizarProducao(id, req);
-    }
-
-    @PostMapping("/{id}/pagamentos")
-    @ResponseStatus(HttpStatus.CREATED)
-    public PedidoResponse registrarPagamento(@PathVariable Long id, @RequestBody @Valid PagamentoRequest req) {
-        return service.registrarPagamento(id, req);
     }
 }
