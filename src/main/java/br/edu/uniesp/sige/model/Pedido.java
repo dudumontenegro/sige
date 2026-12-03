@@ -1,59 +1,90 @@
 package br.edu.uniesp.sige.model;
 
-import jakarta.persistence.*;
-import java.time.*;
-import java.math.*;
-import java.util.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
 
 @Entity
 @Table(name = "pedidos")
 public class Pedido {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    protected Pedido() {
-    }
-    public Long getId() {
-        return id;
-    }
-
     @Version
     private Long versao;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(nullable = false)
     private Cliente cliente;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(nullable = false)
     private Colaborador atendente;
+
     @ManyToOne(fetch = FetchType.LAZY)
     private Colaborador produtor;
+
     @ManyToOne(fetch = FetchType.LAZY)
     private Colaborador entregador;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Canal canal;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatusPedido status = StatusPedido.RASCUNHO;
+
     @Column(nullable = false)
     private LocalDateTime criadoEm = LocalDateTime.now();
+
     @Column(nullable = false)
     private LocalDate prazoEntrega;
+
     private LocalDateTime entregueEm;
+
     private String motivoCancelamento;
+
     @Column(nullable = false)
     private boolean materiaisConferidos;
+
     @Column(nullable = false)
     private long revisao;
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemPedido> itens = new ArrayList<>();
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL)
     private List<Pagamento> pagamentos = new ArrayList<>();
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL)
     private List<AlteracaoPedido> alteracoes = new ArrayList<>();
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<NecessidadeMaterial> materiais = new ArrayList<>();
+
+    protected Pedido() {
+    }
 
     public Pedido(Cliente cliente, Colaborador atendente, Canal canal, LocalDate prazoEntrega) {
         this.cliente = Objects.requireNonNull(cliente);
@@ -270,6 +301,10 @@ public class Pedido {
 
     public boolean estaAtrasado(LocalDate hoje) {
         return status != StatusPedido.ENTREGUE && status != StatusPedido.CANCELADO && prazoEntrega.isBefore(hoje);
+    }
+
+    public Long getId() {
+        return id;
     }
 
     public StatusPedido getStatus() {

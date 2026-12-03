@@ -1,14 +1,30 @@
 package br.edu.uniesp.sige.model;
-import jakarta.persistence.*;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 @Entity
 @Table(name = "clientes")
 public class Cliente {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    protected Cliente() {}
-    @Column(nullable=false) private String nome;
-    @Column(nullable=false) private String telefone;
+
+    @Column(nullable = false)
+    private String nome;
+
+    @Column(nullable = false)
+    private String telefone;
+
     private String email;
+
+    protected Cliente() {
+    }
 
     public Cliente(String nome, String telefone, String email) {
         atualizarContato(nome, telefone, email);
@@ -24,8 +40,19 @@ public class Cliente {
         this.nome = Validacao.texto(nome);
     }
 
-    public Long getId() { return id; }
-    public String getNome() { return nome; }
-    public String getTelefone() { return telefone; }
-    public String getEmail() { return email; }
+    public Long getId() {
+        return id;
+    }
+
+    public String getNome() {
+        return nome;
+    }
+
+    public String getTelefone() {
+        return telefone;
+    }
+
+    public String getEmail() {
+        return email;
+    }
 }
