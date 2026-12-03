@@ -14,19 +14,19 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long>, JpaSpecif
     final class Filtros {
         private Filtros() {}
 
-        public static Specification<Pedido> status(StatusPedido status) {
+        public static Specification<Pedido> status(StatusPedido status) { // status == null -> ignora filtro, status != null -> filtra pelo status do pedido
             return (root, query, cb) -> status == null ? null : cb.equal(root.get("status"), status);
         }
 
-        public static Specification<Pedido> cliente(Long clienteId) {
+        public static Specification<Pedido> cliente(Long clienteId) { // clienteId == null -> ignora filtro, clienteId != null -> filtra pelo id do cliente
             return (root, query, cb) -> clienteId == null ? null : cb.equal(root.get("cliente").get("id"), clienteId);
         }
 
-        public static Specification<Pedido> prazoDe(LocalDate de) {
+        public static Specification<Pedido> prazoDe(LocalDate de) { // de == null -> ignora filtro, de != null -> filtra pelo prazo de entrega  
             return (root, query, cb) -> de == null ? null : cb.greaterThanOrEqualTo(root.get("prazoEntrega"), de);
         }
 
-        public static Specification<Pedido> prazoAte(LocalDate ate) {
+        public static Specification<Pedido> prazoAte(LocalDate ate) { // ate == null -> ignora filtro, ate != null -> filtra pelo prazo de entrega
             return (root, query, cb) -> ate == null ? null : cb.lessThanOrEqualTo(root.get("prazoEntrega"), ate);
         }
 
