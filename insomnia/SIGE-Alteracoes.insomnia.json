@@ -1,0 +1,1070 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_source": "sige.alteracoes",
+  "resources": [
+    {
+      "_id": "wrk_sige_alteracoes",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "SIGE - Alterações de encomenda",
+      "description": "Gestão de alterações do agregado Pedido. Rode em ordem (Collection Runner): a pasta 0 cria os pedidos e os IDs ficam em variáveis.\nPerfis: solicitação = ATENDIMENTO (atendenteId), avaliação = ADMINISTRACAO (adminId), ciência = PRODUCAO (producaoId); PROPRIETARIO ativo pode tudo.\nColaboradores semeados: 1 Atendimento, 2 Produção, 3 Administração, 4 Entrega, 5 Proprietária. Ajuste as variáveis se o seu banco tiver outros IDs.\nnovoValor é o preço unitário. Datas são calculadas a partir de hoje (prazo +7, novoPrazo +21, prazoVencido -1).",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_sige_alteracoes",
+      "_type": "environment",
+      "parentId": "wrk_sige_alteracoes",
+      "name": "Base Environment",
+      "data": {
+        "baseUrl": "http://localhost:8080/api",
+        "clienteId": "1",
+        "atendenteId": "1",
+        "producaoId": "2",
+        "adminId": "3",
+        "pedidoId": "",
+        "itemId": "",
+        "alteracaoId": "",
+        "outroPedidoId": "",
+        "outroItemId": "",
+        "outraAlteracaoId": "",
+        "pedidoPagoId": "",
+        "itemPagoId": "",
+        "alteracaoPagoId": "",
+        "pedidoRascunhoId": "",
+        "itemRascunhoId": "",
+        "prazo": "2026-12-10",
+        "novoPrazo": "2026-12-24",
+        "prazoVencido": "2026-12-01"
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "baseUrl",
+          "clienteId",
+          "atendenteId",
+          "producaoId",
+          "adminId",
+          "pedidoId",
+          "itemId",
+          "alteracaoId",
+          "outroPedidoId",
+          "outroItemId",
+          "outraAlteracaoId",
+          "pedidoPagoId",
+          "itemPagoId",
+          "alteracaoPagoId",
+          "pedidoRascunhoId",
+          "itemRascunhoId",
+          "prazo",
+          "novoPrazo",
+          "prazoVencido"
+        ]
+      }
+    },
+    {
+      "_id": "fld_0",
+      "_type": "request_group",
+      "parentId": "wrk_sige_alteracoes",
+      "name": "0. Preparação (pedidos confirmados com item)",
+      "metaSortKey": -1000
+    },
+    {
+      "_id": "req_0_0",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "Cadastrar pedido com item",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos",
+      "metaSortKey": 0,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"clienteId\": {{ _.clienteId }},\n  \"atendenteId\": {{ _.atendenteId }},\n  \"canal\": \"WHATSAPP\",\n  \"prazoEntrega\": \"{{ _.prazo }}\",\n  \"itens\": [\n    {\n      \"produto\": \"Caneca personalizada\",\n      \"quantidade\": 2,\n      \"especificacao\": \"Cor branca, logo frontal\",\n      \"valorUnitario\": 25.00\n    }\n  ]\n}"
+      },
+      "preRequestScript": "// Datas relativas a hoje: o prazo de exemplo nunca vence\nconst dia = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };\ninsomnia.environment.set('prazo', dia(7));\ninsomnia.environment.set('novoPrazo', dia(21));\ninsomnia.environment.set('prazoVencido', dia(-1));",
+      "afterResponseScript": "insomnia.test('HTTP 201', () => insomnia.expect(insomnia.response.code).to.eql(201));\nif (insomnia.response.code < 300) insomnia.environment.set('pedidoId', insomnia.response.json().id);\nif (insomnia.response.code < 300) insomnia.environment.set('itemId', insomnia.response.json().itens[0].id);"
+    },
+    {
+      "_id": "req_0_1",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "Confirmar pedido",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/confirmar",
+      "metaSortKey": 1,
+      "headers": [],
+      "body": {},
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));\ninsomnia.test('CONFIRMADO', () => insomnia.expect(insomnia.response.json().status).to.eql('CONFIRMADO'));"
+    },
+    {
+      "_id": "req_0_2",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "Cadastrar outro pedido (para 403/404/encerrado)",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos",
+      "metaSortKey": 2,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"clienteId\": {{ _.clienteId }},\n  \"atendenteId\": {{ _.atendenteId }},\n  \"canal\": \"WHATSAPP\",\n  \"prazoEntrega\": \"{{ _.prazo }}\",\n  \"itens\": [\n    {\n      \"produto\": \"Caneca personalizada\",\n      \"quantidade\": 2,\n      \"especificacao\": \"Cor branca, logo frontal\",\n      \"valorUnitario\": 25.00\n    }\n  ]\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 201', () => insomnia.expect(insomnia.response.code).to.eql(201));\nif (insomnia.response.code < 300) insomnia.environment.set('outroPedidoId', insomnia.response.json().id);\nif (insomnia.response.code < 300) insomnia.environment.set('outroItemId', insomnia.response.json().itens[0].id);"
+    },
+    {
+      "_id": "req_0_3",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "Confirmar outro pedido",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/confirmar",
+      "metaSortKey": 3,
+      "headers": [],
+      "body": {},
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));"
+    },
+    {
+      "_id": "req_0_4",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "Cadastrar pedido pago (para total < recebido)",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos",
+      "metaSortKey": 4,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"clienteId\": {{ _.clienteId }},\n  \"atendenteId\": {{ _.atendenteId }},\n  \"canal\": \"WHATSAPP\",\n  \"prazoEntrega\": \"{{ _.prazo }}\",\n  \"itens\": [\n    {\n      \"produto\": \"Caneca personalizada\",\n      \"quantidade\": 2,\n      \"especificacao\": \"Cor branca, logo frontal\",\n      \"valorUnitario\": 25.00\n    }\n  ]\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 201', () => insomnia.expect(insomnia.response.code).to.eql(201));\nif (insomnia.response.code < 300) insomnia.environment.set('pedidoPagoId', insomnia.response.json().id);\nif (insomnia.response.code < 300) insomnia.environment.set('itemPagoId', insomnia.response.json().itens[0].id);"
+    },
+    {
+      "_id": "req_0_5",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "Confirmar pedido pago",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoPagoId }}/confirmar",
+      "metaSortKey": 5,
+      "headers": [],
+      "body": {},
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));"
+    },
+    {
+      "_id": "req_0_6",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "Pagar 50,00 do pedido pago",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoPagoId }}/pagamentos",
+      "metaSortKey": 6,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.adminId }},\n  \"valor\": 50.00,\n  \"forma\": \"PIX\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 201', () => insomnia.expect(insomnia.response.code).to.eql(201));"
+    },
+    {
+      "_id": "req_0_7",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "Cadastrar pedido em rascunho (inelegível)",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos",
+      "metaSortKey": 7,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"clienteId\": {{ _.clienteId }},\n  \"atendenteId\": {{ _.atendenteId }},\n  \"canal\": \"WHATSAPP\",\n  \"prazoEntrega\": \"{{ _.prazo }}\",\n  \"itens\": [\n    {\n      \"produto\": \"Caneca personalizada\",\n      \"quantidade\": 2,\n      \"especificacao\": \"Cor branca, logo frontal\",\n      \"valorUnitario\": 25.00\n    }\n  ]\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 201', () => insomnia.expect(insomnia.response.code).to.eql(201));\nif (insomnia.response.code < 300) insomnia.environment.set('pedidoRascunhoId', insomnia.response.json().id);\nif (insomnia.response.code < 300) insomnia.environment.set('itemRascunhoId', insomnia.response.json().itens[0].id);"
+    },
+    {
+      "_id": "fld_1",
+      "_type": "request_group",
+      "parentId": "wrk_sige_alteracoes",
+      "name": "1. Solicitação e consulta",
+      "metaSortKey": -999
+    },
+    {
+      "_id": "req_1_0",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "Solicitar alteração (Atendimento)",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes",
+      "metaSortKey": 0,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.itemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 201', () => insomnia.expect(insomnia.response.code).to.eql(201));\nif (insomnia.response.code < 300) insomnia.environment.set('alteracaoId', insomnia.response.json().id);\ninsomnia.test('PENDENTE com dados anteriores e novos', () => { const b = insomnia.response.json();\n  insomnia.expect(b.status).to.eql('PENDENTE'); insomnia.expect(b.anterior.especificacao).to.eql('Cor branca, logo frontal');\n  insomnia.expect(b.novo.quantidade).to.eql(3); insomnia.expect(b.ciencia.registrada).to.eql(false); });\ninsomnia.test('Location aponta para o detalhe', () => insomnia.expect(insomnia.response.headers.get('Location')).to.include('/alteracoes/'));"
+    },
+    {
+      "_id": "req_1_1",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "Histórico de alterações",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes",
+      "metaSortKey": 1,
+      "headers": [],
+      "body": {},
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));\ninsomnia.test('1 alteração', () => insomnia.expect(insomnia.response.json().length).to.eql(1));"
+    },
+    {
+      "_id": "req_1_2",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "Detalhe da alteração",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.alteracaoId }}",
+      "metaSortKey": 2,
+      "headers": [],
+      "body": {},
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));"
+    },
+    {
+      "_id": "req_1_3",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "409 - Segunda solicitação com alteração pendente",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes",
+      "metaSortKey": 3,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.itemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor verde\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 409', () => insomnia.expect(insomnia.response.code).to.eql(409));"
+    },
+    {
+      "_id": "fld_2",
+      "_type": "request_group",
+      "parentId": "wrk_sige_alteracoes",
+      "name": "2. Rejeição",
+      "metaSortKey": -998
+    },
+    {
+      "_id": "req_2_0",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "Rejeitar alteração (Administração)",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.alteracaoId }}/rejeitar",
+      "metaSortKey": 0,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.adminId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));\ninsomnia.test('REJEITADA', () => insomnia.expect(insomnia.response.json().status).to.eql('REJEITADA'));"
+    },
+    {
+      "_id": "req_2_1",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "409 - Rejeitar novamente (avaliação repetida)",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.alteracaoId }}/rejeitar",
+      "metaSortKey": 1,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.adminId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 409', () => insomnia.expect(insomnia.response.code).to.eql(409));"
+    },
+    {
+      "_id": "req_2_2",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "409 - Ciência em alteração rejeitada",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.alteracaoId }}/ciencia",
+      "metaSortKey": 2,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.producaoId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 409', () => insomnia.expect(insomnia.response.code).to.eql(409));"
+    },
+    {
+      "_id": "req_2_3",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "Item continua com os dados originais",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}",
+      "metaSortKey": 3,
+      "headers": [],
+      "body": {},
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));\ninsomnia.test('Especificação original', () => insomnia.expect(insomnia.response.json().itens[0].especificacao).to.eql('Cor branca, logo frontal'));"
+    },
+    {
+      "_id": "fld_3",
+      "_type": "request_group",
+      "parentId": "wrk_sige_alteracoes",
+      "name": "3. Aprovação e ciência",
+      "metaSortKey": -997
+    },
+    {
+      "_id": "req_3_0",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "Solicitar nova alteração",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes",
+      "metaSortKey": 0,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.itemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 201', () => insomnia.expect(insomnia.response.code).to.eql(201));\nif (insomnia.response.code < 300) insomnia.environment.set('alteracaoId', insomnia.response.json().id);"
+    },
+    {
+      "_id": "req_3_1",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "409 - Ciência antes da aprovação (não aprova)",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.alteracaoId }}/ciencia",
+      "metaSortKey": 1,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.producaoId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 409', () => insomnia.expect(insomnia.response.code).to.eql(409));"
+    },
+    {
+      "_id": "req_3_2",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "Aprovar alteração (Administração)",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.alteracaoId }}/aprovar",
+      "metaSortKey": 2,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.adminId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));\ninsomnia.test('APROVADA, sem ciência', () => { insomnia.expect(insomnia.response.json().status).to.eql('APROVADA'); insomnia.expect(insomnia.response.json().ciencia.registrada).to.eql(false); });"
+    },
+    {
+      "_id": "req_3_3",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "Pedido com item e prazo revisados",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}",
+      "metaSortKey": 3,
+      "headers": [],
+      "body": {},
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));\ninsomnia.test('Item, prazo e preparação atualizados', () => { const p = insomnia.response.json();\n  insomnia.expect(p.itens[0].especificacao).to.eql('Cor azul'); insomnia.expect(p.itens[0].quantidade).to.eql(3);\n  insomnia.expect(p.prazoEntrega).to.eql(insomnia.environment.get('novoPrazo'));\n  insomnia.expect(p.status).to.eql('CONFIRMADO'); insomnia.expect(p.materiaisConferidos).to.eql(false); });"
+    },
+    {
+      "_id": "req_3_4",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "409 - Aprovar novamente (avaliação repetida)",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.alteracaoId }}/aprovar",
+      "metaSortKey": 4,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.adminId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 409', () => insomnia.expect(insomnia.response.code).to.eql(409));"
+    },
+    {
+      "_id": "req_3_5",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "409 - Nova solicitação antes da ciência",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes",
+      "metaSortKey": 5,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.itemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor verde\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 409', () => insomnia.expect(insomnia.response.code).to.eql(409));"
+    },
+    {
+      "_id": "req_3_6",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "403 - Ciência por Administração",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.alteracaoId }}/ciencia",
+      "metaSortKey": 6,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.adminId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 403', () => insomnia.expect(insomnia.response.code).to.eql(403));"
+    },
+    {
+      "_id": "req_3_7",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "Registrar ciência (Produção)",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.alteracaoId }}/ciencia",
+      "metaSortKey": 7,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.producaoId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));\ninsomnia.test('Ciência registrada', () => insomnia.expect(insomnia.response.json().ciencia.registrada).to.eql(true));"
+    },
+    {
+      "_id": "req_3_8",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "409 - Ciência repetida",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.alteracaoId }}/ciencia",
+      "metaSortKey": 8,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.producaoId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 409', () => insomnia.expect(insomnia.response.code).to.eql(409));"
+    },
+    {
+      "_id": "req_3_9",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "Histórico com 2 alterações",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes",
+      "metaSortKey": 9,
+      "headers": [],
+      "body": {},
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));\ninsomnia.test('2 alterações', () => insomnia.expect(insomnia.response.json().length).to.eql(2));"
+    },
+    {
+      "_id": "fld_4",
+      "_type": "request_group",
+      "parentId": "wrk_sige_alteracoes",
+      "name": "4. Erros e bloqueios",
+      "metaSortKey": -996
+    },
+    {
+      "_id": "req_4_0",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "400 - Quantidade zero",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes",
+      "metaSortKey": 0,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.outroItemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 0,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 400', () => insomnia.expect(insomnia.response.code).to.eql(400));"
+    },
+    {
+      "_id": "req_4_1",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "400 - Quantidade não inteira",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes",
+      "metaSortKey": 1,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.outroItemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 2.5,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 400', () => insomnia.expect(insomnia.response.code).to.eql(400));"
+    },
+    {
+      "_id": "req_4_2",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "400 - Especificação vazia",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes",
+      "metaSortKey": 2,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.outroItemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"   \",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 400', () => insomnia.expect(insomnia.response.code).to.eql(400));"
+    },
+    {
+      "_id": "req_4_3",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "400 - Valor com 3 casas",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes",
+      "metaSortKey": 3,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.outroItemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.001,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 400', () => insomnia.expect(insomnia.response.code).to.eql(400));"
+    },
+    {
+      "_id": "req_4_4",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "400 - Valor negativo",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes",
+      "metaSortKey": 4,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.outroItemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": -1,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 400', () => insomnia.expect(insomnia.response.code).to.eql(400));"
+    },
+    {
+      "_id": "req_4_5",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "400 - Prazo vencido",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes",
+      "metaSortKey": 5,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.outroItemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.prazoVencido }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 400', () => insomnia.expect(insomnia.response.code).to.eql(400));"
+    },
+    {
+      "_id": "req_4_6",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "400 - Ação sem colaboradorId",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.alteracaoId }}/aprovar",
+      "metaSortKey": 6,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 400', () => insomnia.expect(insomnia.response.code).to.eql(400));"
+    },
+    {
+      "_id": "req_4_7",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "403 - Solicitar com Produção",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes",
+      "metaSortKey": 7,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.outroItemId }},\n  \"solicitanteId\": {{ _.producaoId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 403', () => insomnia.expect(insomnia.response.code).to.eql(403));"
+    },
+    {
+      "_id": "req_4_8",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "Solicitar no outro pedido",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes",
+      "metaSortKey": 8,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.outroItemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 201', () => insomnia.expect(insomnia.response.code).to.eql(201));\nif (insomnia.response.code < 300) insomnia.environment.set('outraAlteracaoId', insomnia.response.json().id);"
+    },
+    {
+      "_id": "req_4_9",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "403 - Aprovar com Atendimento",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes/{{ _.outraAlteracaoId }}/aprovar",
+      "metaSortKey": 9,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.atendenteId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 403', () => insomnia.expect(insomnia.response.code).to.eql(403));"
+    },
+    {
+      "_id": "req_4_10",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "403 - Rejeitar com Produção",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes/{{ _.outraAlteracaoId }}/rejeitar",
+      "metaSortKey": 10,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.producaoId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 403', () => insomnia.expect(insomnia.response.code).to.eql(403));"
+    },
+    {
+      "_id": "req_4_11",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "404 - Pedido inexistente",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/999999/alteracoes",
+      "metaSortKey": 11,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.itemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 404', () => insomnia.expect(insomnia.response.code).to.eql(404));"
+    },
+    {
+      "_id": "req_4_12",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "404 - Item de outro pedido",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes",
+      "metaSortKey": 12,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.outroItemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 404', () => insomnia.expect(insomnia.response.code).to.eql(404));"
+    },
+    {
+      "_id": "req_4_13",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "404 - Solicitante inexistente",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes",
+      "metaSortKey": 13,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.outroItemId }},\n  \"solicitanteId\": 999999,\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 404', () => insomnia.expect(insomnia.response.code).to.eql(404));"
+    },
+    {
+      "_id": "req_4_14",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "404 - Alteração de outro pedido (detalhe)",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.outraAlteracaoId }}",
+      "metaSortKey": 14,
+      "headers": [],
+      "body": {},
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 404', () => insomnia.expect(insomnia.response.code).to.eql(404));"
+    },
+    {
+      "_id": "req_4_15",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "404 - Alteração de outro pedido (aprovar)",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/{{ _.outraAlteracaoId }}/aprovar",
+      "metaSortKey": 15,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.adminId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 404', () => insomnia.expect(insomnia.response.code).to.eql(404));"
+    },
+    {
+      "_id": "req_4_16",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "404 - Alteração inexistente",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/alteracoes/999999",
+      "metaSortKey": 16,
+      "headers": [],
+      "body": {},
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 404', () => insomnia.expect(insomnia.response.code).to.eql(404));"
+    },
+    {
+      "_id": "req_4_17",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "409 - Pedido em rascunho (inelegível)",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoRascunhoId }}/alteracoes",
+      "metaSortKey": 17,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.itemRascunhoId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 409', () => insomnia.expect(insomnia.response.code).to.eql(409));"
+    },
+    {
+      "_id": "req_4_18",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "Solicitar redução no pedido pago (total 25 < recebido 50)",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoPagoId }}/alteracoes",
+      "metaSortKey": 18,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.itemPagoId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 1,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 201', () => insomnia.expect(insomnia.response.code).to.eql(201));\nif (insomnia.response.code < 300) insomnia.environment.set('alteracaoPagoId', insomnia.response.json().id);"
+    },
+    {
+      "_id": "req_4_19",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "409 - Aprovar com novo total inferior ao recebido",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoPagoId }}/alteracoes/{{ _.alteracaoPagoId }}/aprovar",
+      "metaSortKey": 19,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.adminId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 409', () => insomnia.expect(insomnia.response.code).to.eql(409));"
+    },
+    {
+      "_id": "req_4_20",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "Cancelar o outro pedido",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/cancelar",
+      "metaSortKey": 20,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.adminId }},\n  \"motivo\": \"Cliente desistiu\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 200', () => insomnia.expect(insomnia.response.code).to.eql(200));"
+    },
+    {
+      "_id": "req_4_21",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "409 - Aprovar em pedido encerrado",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes/{{ _.outraAlteracaoId }}/aprovar",
+      "metaSortKey": 21,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"colaboradorId\": {{ _.adminId }}\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 409', () => insomnia.expect(insomnia.response.code).to.eql(409));"
+    },
+    {
+      "_id": "req_4_22",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "409 - Solicitar em pedido encerrado",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.outroPedidoId }}/alteracoes",
+      "metaSortKey": 22,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"itemId\": {{ _.outroItemId }},\n  \"solicitanteId\": {{ _.atendenteId }},\n  \"novaEspecificacao\": \"Cor azul\",\n  \"novaQuantidade\": 3,\n  \"novoValor\": 25.00,\n  \"novoPrazo\": \"{{ _.novoPrazo }}\"\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 409', () => insomnia.expect(insomnia.response.code).to.eql(409));"
+    },
+    {
+      "_id": "req_4_23",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "405 - Edição direta do item após confirmação",
+      "method": "PUT",
+      "url": "{{ _.baseUrl }}/pedidos/{{ _.pedidoId }}/itens/{{ _.itemId }}",
+      "metaSortKey": 23,
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"produto\": \"Caneca\",\n  \"quantidade\": 1,\n  \"especificacao\": \"Editada direto\",\n  \"valorUnitario\": 10\n}"
+      },
+      "preRequestScript": "",
+      "afterResponseScript": "insomnia.test('HTTP 405', () => insomnia.expect(insomnia.response.code).to.eql(405));"
+    }
+  ]
+}
